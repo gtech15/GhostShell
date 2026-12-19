@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ghostshell"
-version = "0.4.1"
+version = "0.5.0"
 description = "NVIDIA NIM powered agent CLI for authorized pentesting and software development work."
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -43,8 +43,8 @@ ghostshell = "ghostshell.cli:main"
 ghostshell-web = "ghostshell.web.server:main"
 
 [project.urls]
-Homepage = "https://github.com/your-username/GhostShell"
-Issues = "https://github.com/your-username/GhostShell/issues"
+Homepage = "https://github.com/gtech15/GhostShell"
+Issues = "https://github.com/gtech15/GhostShell/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -54,8 +54,9 @@ ghostshell = ["system_prompt.txt", "assets/*"]
 "ghostshell.web" = ["static/*"]
 
 [tool.ruff]
-line-length = 110
+line-length = 120
 target-version = "py39"
+lint.select = ["E", "F"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

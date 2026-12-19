@@ -5,7 +5,6 @@ Claude Code-style additions in v0.5.0: /plan, /todos, /memory, /compact,
 """
 
 from __future__ import annotations
-
 import subprocess
 
 from . import ui

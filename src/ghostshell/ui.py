@@ -83,7 +83,8 @@ def print_banner(model: str, workspace: str, display_name: str, thinking: bool) 
 
 def prompt_line(name: str) -> Text:
     label = f"{name} ›" if name else "›"
-    return Text(label + " ", style=f"bold {CLAY}")
+    t = Text(label + " ", style=f"bold {CLAY}")
+    return t
 
 
 class StreamingPrinter:

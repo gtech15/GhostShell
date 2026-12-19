@@ -1,0 +1,1 @@
+"""GhostShell web UI package."""

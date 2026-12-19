@@ -53,7 +53,7 @@ TOOL_SCHEMAS: list[dict] = [
         "name": "move_file",
         "description": "Move or rename a file inside the workspace. Asks for confirmation first.",
         "parameters": {"type": "object", "properties": {
-            "src": {"type": "string"}, "n            "dst": {"type": "string"},
+            "src": {"type": "string"}, "dst": {"type": "string"},
         }, "required": ["src", "dst"]},
     }},
     {"type": "function", "function": {

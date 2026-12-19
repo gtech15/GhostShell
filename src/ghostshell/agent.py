@@ -21,7 +21,12 @@ from .config import (
 )
 from .profile import resolve_api_key
 from .system_prompt import build_system_prompt
-from .tools import all_schemas, execute_tool, load_json_safe, make_dispatcher
+from .tools import (
+    TOOL_SCHEMAS,  # noqa: F401 - re-exported for tests
+    all_schemas,
+    execute_tool,
+    load_json_safe,
+)
 
 
 @dataclass
@@ -43,7 +48,7 @@ class Usage:
     def total(self) -> int:
         return self.input_tokens + self.output_tokens
 
-    def add(self, other: "Usage") -> None:
+    def add(self, other: Usage) -> None:
         self.input_tokens += other.input_tokens
         self.output_tokens += other.output_tokens
 
@@ -80,6 +85,7 @@ class Agent:
 
     def ensure_dispatcher(self):
         if self._dispatcher is None:
+            from .tools import make_dispatcher
             self._dispatcher = make_dispatcher(self.settings, self._confirm)
         return self._dispatcher
 

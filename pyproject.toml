@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ghostshell"
-version = "0.5.0"
-description = "NVIDIA NIM powered agent CLI for authorized pentesting and software development work."
+version = "0.6.0"
+description = "NVIDIA NIM powered agent for authorized pentesting and software development - CLI + Mac-style web desktop."
 readme = "README.md"
 license = { file = "LICENSE" }
 authors = [{ name = "Goodluck Timothy" }]

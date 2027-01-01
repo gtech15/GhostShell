@@ -3,6 +3,48 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0]
+
+### Added
+- **Claude Code-style features:**
+  - Task plans: `/plan <goal>` drafts a numbered plan, `/todos` shows it,
+    `/done <n>` checks items off. The plan is injected into the agent's
+    system context so it works through it step by step.
+  - Project memory: `GHOSTSHELL.md` in the workspace root is loaded into
+    every session's context (the CLAUDE.md pattern). `/memory` shows it,
+    `/memory edit` opens `$EDITOR`; the web UI gets a Memory tab with a
+    built-in editor.
+  - Context compaction: when the conversation grows past a threshold the
+    agent summarizes older messages into one summary block and continues
+    (`/compact` forces it), so long sessions don't blow the context window.
+  - Cost tracking: `/cost` prints input/output tokens and a rough USD
+    estimate; the web header shows a live token counter.
+  - Code review: `/review` feeds `git diff` to the model for a senior-engineer
+    style review.
+  - Extended thinking: `/think` toggles step-by-step reasoning mode.
+- **Claude-inspired UI redesign, CLI and web:**
+  - Web UI rebuilt on a warm cream/terracotta palette (light + dark themes),
+    serif greeting, markdown rendering with code copy buttons, collapsible
+    tool-call chips, streaming cursor, animated "✳ thinking" states.
+  - Command palette (Ctrl+K), slash-command autocomplete with keyboard nav,
+    drag-and-drop + paperclip file attachments into the sandboxed workspace,
+    Esc-to-interrupt streaming, plan panel above the composer, mobile
+    responsive layout.
+  - CLI: redesigned banner with the GhostShell mark and warm palette,
+    live-rendered markdown streaming, `● Read src/x.py` style tool lines
+    with ✓/✗ status, task-plan rendering.
+- New REST endpoints: `/api/settings` (GET/POST auto-approve/thinking),
+  `/api/memory` (GET/POST), `/api/upload`, `/api/todos`, `/api/sessions/new`,
+  `/api/sessions/{name}/load`, `/api/model`.
+- Tests for the agent loop (mocked streaming client), compaction, plugins,
+  scope, sessions, tools sandbox, and the web API (25 tests).
+
+### Fixed
+- `Dockerfile` copied `system_prompt.txt` / `assets` from paths that don't
+  exist at the repo root -- the build failed. The package now carries its
+  own data, so the image builds from `src/` alone.
+- Broken homepage URL in `pyproject.toml`.
+
 ## [0.4.1] - Unreleased
 
 ### Fixed

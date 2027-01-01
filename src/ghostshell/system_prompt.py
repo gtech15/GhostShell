@@ -32,9 +32,9 @@ def load_base_prompt() -> str:
         return resources.files("ghostshell").joinpath("system_prompt.txt").read_text(encoding="utf-8")
     except (FileNotFoundError, OSError):  # pragma: no cover
         return (
-            "You are GhostShell, an AI agent for authorized penetration testing "
-            "and software development work. Refuse unauthorized attacks. Use your "
-            "tools carefully and confirm destructive actions."
+            "You are GhostShell, an AI agent for authorized work and software "
+            "development. Refuse unauthorized attacks. Use your tools carefully "
+            "and confirm destructive actions."
         )
 
 
@@ -44,6 +44,8 @@ def build_system_prompt(
     memory: str = "",
     todos: str = "",
     thinking: bool = False,
+    skills: str = "",
+    agents: str = "",
 ) -> str:
     prompt = load_base_prompt().strip()
     context = []
@@ -57,6 +59,10 @@ def build_system_prompt(
         prompt += _MEMORY_SECTION.format(memory=memory)
     if todos:
         prompt += _TODOS_SECTION.format(todos=todos)
+    if skills:
+        prompt += "\n" + skills
+    if agents:
+        prompt += "\n" + agents
     if thinking:
         prompt += _THINKING_SECTION
     return prompt

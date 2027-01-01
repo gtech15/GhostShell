@@ -235,7 +235,7 @@ textarea.mem-edit{width:100%;min-height:320px;background:var(--bg);border:1px so
         <span class="m-name" id="modelName">loading…</span>
       </button>
       <div class="spacer"></div>
-      <div class="pill" id="autoPill" title="Auto-approve write &amp; shell actions"><span class="dot"></span>auto</div>
+      <div class="pill" id="autoPill" title="Auto-approve write & shell actions"><span class="dot"></span>auto</div>
       <div class="pill" id="thinkPill" title="Extended thinking">✳ think</div>
       <div class="pill" id="scopePill" title="scope.yaml status"><span class="dot"></span>scope</div>
       <div class="pill" id="tokenPill" title="Tokens this session">0 tok</div>
@@ -428,7 +428,7 @@ function connect(){
         if(curLabel)curLabel.innerHTML=`<span class="spin">✳</span> thinking${escHtml(m.text.slice(-80))}`;
         break;
       case "status":
-        if(curLabel&&state.streaming)curLabel.remove();
+        if(curLabel&&!state.streaming)curLabel.remove();
         curLabel=addStatus(m.status);break;
       case "tool_call":{
         if(curLabel){curLabel.remove();curLabel=null;}
@@ -493,8 +493,8 @@ let slashSel=0;
 function showSlash(q){
   const menu=$("#slashMenu");
   const items=SLASH.filter(([c])=>q===""||c.startsWith(q));
-  if(!items.length){menu.style.display="none";return;}
-  slashSel=Math.min(slashSel,items.length-1);
+  if(!items.length||!state.greetingShown===false){menu.style.display="none";return;}
+  if(q!==""&&!items.length){menu.style.display="none";return;}
   menu.innerHTML=items.map(([c,d],i)=>`<div class="sm-item ${i===slashSel?"sel":""}" data-cmd="${c}"><span class="cmd">${c}</span><span class="desc">${d||""}</span></div>`).join("");
   menu.style.display="block";
   menu.querySelectorAll(".sm-item").forEach(el=>el.onclick=()=>runSlash(el.dataset.cmd));
@@ -529,7 +529,7 @@ async function renderSide(){
       (j.sessions||[]).forEach(s=>{
         const el=document.createElement("div");el.className="side-item";
         el.innerHTML=`<span>${escHtml(s.name)}</span><span class="meta">${escHtml((s.messages||0)+"")}</span>`;
-        el.onclick=async()=>{await fetch(`/api/sessions/${encodeURIComponent(s.file)}/load`,{method:"POST"});chatInner.innerHTML="";state.greetingShown=false;addStatus(`loaded "${s.name}" — continue chatting`);};
+        el.onclick=async()=>{await fetch(`/api/sessions/${encodeURIComponent(s.file)}/load`,{method:"POST"});chatInner.innerHTML="";state.greetingShown=false;addStatus(`loaded “${s.name}” — continue chatting`);};
         body.appendChild(el);
       });
       if(!(j.sessions||[]).length)body.innerHTML="<div style='padding:10px;color:var(--faint);font-size:13px'>No saved chats yet.</div>";
@@ -545,8 +545,9 @@ async function renderSide(){
       });
       if(!(j.items||[]).length)body.innerHTML="<div style='padding:10px;color:var(--faint);font-size:13px'>Empty workspace.</div>";
     }catch(e){}
-  }else{openMemory();}
+  }else{openMemory();renderSideChatsFallback();}
 }
+function renderSideChatsFallback(){/* no-op */}
 
 /* ---------- memory modal ---------- */
 async function openMemory(){
@@ -671,7 +672,7 @@ $("#planBtn").onclick=()=>{input.value="/plan "+input.value;input.focus();update
 /* ---------- input wiring ---------- */
 input.addEventListener("input",()=>{autoSize();updateSend();
   const v=input.value;
-  if(v.startsWith("/")&&!v.includes(" ")){slashSel=0;showSlash(v);}
+  if(v.startsWith("/")&&!v.includes(" ")){showSlash(v);}
   else if(v==="/"){showSlash("");}
   else $("#slashMenu").style.display="none";
 });

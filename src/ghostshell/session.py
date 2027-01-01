@@ -15,14 +15,16 @@ def _safe_name(name: str) -> str:
     return name[:60]
 
 
-def save_session(settings: Settings, history: list[dict], name: str = "") -> Path:
+def save_session(settings: Settings, history: list[dict], name: str = "",
+                  model: str = "", usage: dict | None = None) -> Path:
     """Persist the conversation. Returns the file it was written to."""
     slug = _safe_name(name or f"chat-{time.strftime('%Y%m%d-%H%M%S')}")
     path = settings.sessions_dir() / f"{slug}.json"
     payload = {
         "name": name or slug,
         "saved_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
-        "model": history[-1].get("model", "") if history else "",
+        "model": model or (history[-1].get("model", "") if history else ""),
+        "usage": usage or {},
         "history": history,
     }
     path.write_text(json.dumps(payload, indent=2), encoding="utf-8")

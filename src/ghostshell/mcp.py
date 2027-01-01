@@ -5,7 +5,7 @@ Servers are configured in <workspace>/.ghostshell/mcp.json (or
 
     {"servers": {
         "fetcher": {"command": "python", "args": ["-m", "mcp_server_fetch"]}
-    }}
+    }}}
 
 Each server is launched lazily, initialized, and its tools are converted
 into OpenAI-style function schemas the agent can call directly. A broken

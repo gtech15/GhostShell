@@ -20,8 +20,20 @@ GhostShell can:
   `/load` / `/sessions` in the CLI
 - Load local plugins -- drop a `.py` file in a folder and its tools show
   up in the agent (`/plugins`, see `examples/plugins/`)
+- **Plan multi-step work** -- `/plan <goal>` drafts a numbered task plan
+  the agent then works through (`/todos`, `/done <n>`)
+- **Project memory** -- a `GHOSTSHELL.md` file in the workspace root is
+  loaded into the agent's context every session (the CLAUDE.md pattern)
+- **Track cost** -- `/cost` shows tokens and a rough USD estimate
+- **Compact context** -- long conversations are summarized automatically
+  (`/compact` to force it) so sessions can run for hours
+- **Review code** -- `/review` has the model review your uncommitted changes
+- **Extended thinking** -- `/think` toggles step-by-step reasoning
 - Warn (not block) when a command targets something outside an optional
   `scope.yaml` allow-list
+
+The v0.5.0 UI is redesigned with a warm, Claude-inspired palette (cream
+canvas, terracotta accent) in **both** the terminal and the browser.
 
 ## Quick start
 
@@ -49,22 +61,24 @@ saved key automatically.
 GhostShell/
 ├── src/ghostshell/
 │   ├── cli.py                 # terminal app: loop, args, first-run wizard call
-│   ├── commands.py            # slash-command handlers (/model, /save, /tier, ...)
-│   ├── agent.py                # streaming tool-calling loop against NVIDIA NIM
-│   ├── tools.py                 # sandboxed file/shell/git/http/report tools + plugin registration
-│   ├── config.py                 # Settings dataclass
-│   ├── models.py                  # live model discovery (/v1/models), no hardcoded catalog
-│   ├── model_tiers.py              # your own free/paid tags for models (NVIDIA doesn't expose this)
-│   ├── plugins.py                  # local plugin loader
-│   ├── ui.py                        # CLI banner / tables / streaming output
-│   ├── profile.py                   # global ~/.ghostshell/config.json + setup wizard
-│   ├── scope.py                     # optional scope.yaml enforcement
-│   ├── session.py                    # save/load conversations to JSON
-│   ├── system_prompt.txt             # the agent's base system prompt (packaged inside, still plain-text editable)
-│   ├── assets/logo.txt               # the "[>_]" mark shown in the CLI banner
+│   ├── commands.py            # slash-command handlers (/plan, /memory, /cost, ...)
+│   ├── agent.py               # streaming tool-calling loop + todos + compaction + usage
+│   ├── tools.py               # sandboxed file/shell/git/http/report tools + plugin registration
+│   ├── config.py              # Settings dataclass
+│   ├── models.py              # live model discovery (/v1/models), no hardcoded catalog
+│   ├── model_tiers.py         # your own free/paid tags for models (NVIDIA doesn't expose this)
+│   ├── plugins.py             # local plugin loader
+│   ├── system_prompt.py       # assembles the base prompt + memory + plan + flags
+│   ├── ui.py                  # CLI banner / tables / streaming output (Claude-style palette)
+│   ├── profile.py             # global ~/.ghostshell/config.json + setup wizard
+│   ├── scope.py               # optional scope.yaml enforcement
+│   ├── session.py             # save/load conversations to JSON
+│   ├── system_prompt.txt      # the agent's base system prompt (packaged inside, plain-text editable)
+│   ├── assets/logo.txt        # the GhostShell mark shown in the CLI banner
 │   └── web/
-│       ├── server.py                  # FastAPI + websocket backend
-│       └── static/index.html          # chat UI: sidebar, model picker, slash menu, streaming (has its own inline SVG logo)
+│       ├── server.py          # FastAPI + websocket backend
+│       └── static/index.html  # chat UI: sidebar, model picker, slash menu,
+│                              # command palette, attachments, plan panel (vanilla JS)
 ├── examples/plugins/example_plugin.py  # template -- copy into a plugins/ folder to try it
 ├── tests/                      # pytest suite
 ├── .github/workflows/ci.yml    # lint + test on push/PR
@@ -97,6 +111,14 @@ ghostshell --setup             # re-run the name/API-key/model wizard
 
 | Command | What it does |
 |---|---|
+| `/plan <goal>` | draft a numbered task plan the agent works through |
+| `/todos` | show the current task plan |
+| `/done <n>` | mark plan item n as complete |
+| `/memory` | show GHOSTSHELL.md (project memory); `/memory edit` opens $EDITOR |
+| `/compact` | manually compact the conversation context |
+| `/cost` | token + estimated cost accounting for this session |
+| `/review` | review uncommitted changes (git diff) with the model |
+| `/think` | toggle extended thinking (step-by-step reasoning) |
 | `/models` | list the live catalog, grouped by your free/paid tags |
 | `/model` | pick a model interactively from the live catalog |
 | `/model <id>` | switch directly to a model id |
@@ -119,12 +141,23 @@ ghostshell --setup             # re-run the name/API-key/model wizard
 ghostshell-web --workspace ~/projects/x --port 8000
 ```
 
-Open `http://127.0.0.1:8000`. The left sidebar (hamburger icon, top-left)
-has three tabs: **Chats** (saved sessions, click to load, "New chat" to
-start fresh), **Files** (the workspace tree), and **Plugins** (what's
-loaded). The compass icon in the header opens the model picker -- search,
-pick a model, or tag one Free/Paid with the small F/P buttons. Typing `/`
-in the message box opens a command menu (arrow keys + Enter/Tab, or click).
+Open `http://127.0.0.1:8000`. Highlights:
+
+- **Chats / Files / Memory** sidebar tabs -- saved sessions, the workspace
+  tree, and a built-in editor for `GHOSTSHELL.md`
+- **Model picker** in the header -- search the live catalog, tag models
+  Free/Paid with the small F/P buttons
+- **Command palette** -- `Ctrl+K` for every slash command
+- **Slash menu** -- type `/` in the composer for autocomplete
+- **Task plan panel** -- when the agent has a plan (`/plan`), it shows above
+  the composer with live check-offs
+- **Attachments** -- drag files onto the page or use the paperclip; they're
+  uploaded into the sandboxed workspace and referenced in your message
+- **Esc interrupts** -- stop a streaming answer mid-flight
+- **Tool chips** -- every tool call is a collapsible chip (`● Read src/x.py`)
+  with its full output tucked inside
+- **Light/dark theme** toggle, token counter, auto-approve and thinking
+  toggles in the header
 
 The web server only confirms actions automatically when auto-approve is on
 -- it has no terminal to show a y/N prompt to, so an unconfirmed write/shell
@@ -137,6 +170,13 @@ header when you want it to actually act.
 docker build -t ghostshell .
 docker run -p 8000:8000 -e NVIDIA_API_KEY=nvapi-xxx -v $(pwd):/workspace ghostshell
 ```
+
+## Project memory (`GHOSTSHELL.md`)
+
+Drop a `GHOSTSHELL.md` in your workspace root and the agent reads it every
+session -- conventions, architecture notes, "always use X" preferences.
+This is the same pattern as CLAUDE.md for Claude Code. Edit it with
+`/memory edit` in the CLI or the Memory tab in the web UI.
 
 ## Scope file (optional)
 
@@ -178,16 +218,15 @@ CI (`.github/workflows/ci.yml`) runs both on every push/PR against Python 3.10�
 ## Extending it
 
 - `src/ghostshell/models.py` -- model discovery is live (`/v1/models`), not hardcoded; tweak `FALLBACK_MODELS` only if you want a different offline fallback
-- `src/ghostshell/tools.py` -- add a **built-in** tool here: write the function, add a schema entry to `TOOL_SCHEMAS`, add a dispatch entry to `DISPATCH`, add a test. For a tool you don't want to ship as part of core GhostShell, write a plugin instead (see below)
+- `src/ghostshell/tools.py` -- add a **built-in** tool here: write the function, add a schema entry to `TOOL_SCHEMAS`, add a dispatch entry in `make_dispatcher`, add a test. For a tool you don't want to ship as part of core GhostShell, write a plugin instead (see below)
 - `examples/plugins/example_plugin.py` -- template for a **plugin**: same `TOOL_SCHEMAS`/`DISPATCH` shape, but loaded at runtime from `~/.ghostshell/plugins/` or `<workspace>/.ghostshell/plugins/` with no code changes to GhostShell itself
 - `src/ghostshell/commands.py` -- add new `/slash` commands (CLI); the web UI's equivalent slash-command list lives in `SLASH_COMMANDS` in `index.html`
 - `src/ghostshell/web/static/index.html` -- the whole web UI is one file, vanilla JS, no build step
 
 See `CONTRIBUTING.md` for the full workflow.
 
-Ideas for next features: cost tracking against actual NVIDIA pricing, a
-PyPI release, multi-step `/plan` mode where the model writes a task list
-before executing, voice input (dropped for now at the user's request).
+Ideas for next features: MCP-style tool servers, multi-agent sub-tasks, a
+PyPI release, voice input (dropped earlier at the user's request).
 
 ## License
 

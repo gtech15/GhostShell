@@ -28,16 +28,27 @@ _TOOL_VERBS = {
     "write_file": "Write",
     "edit_file": "Edit",
     "list_files": "List",
+    "glob_files": "Glob",
     "move_file": "Move",
     "delete_file": "Delete",
     "run_shell": "Bash",
+    "task_status": "Task status",
+    "task_output": "Task output",
+    "task_stop": "Task stop",
     "git_status": "Git status",
     "git_diff": "Git diff",
     "git_commit": "Git commit",
     "run_tests": "Tests",
     "grep_codebase": "Search",
+    "repo_map": "Repo map",
+    "web_fetch": "Web fetch",
+    "web_search": "Web search",
     "http_request": "HTTP",
+    "read_image": "Image",
+    "record_finding": "Finding",
     "write_report": "Report",
+    "read_skill": "Skill",
+    "task": "Sub-agent",
 }
 
 
@@ -166,6 +177,23 @@ def print_todos(todos: list[str], done: list[bool]) -> None:
         mark = f"[{SAGE}]✓[/{SAGE}]" if is_done else f"[{CLAY}]○[/{CLAY}]"
         style = "dim strike" if is_done else ""
         console.print(f"  {mark} [{style}]{text}[/{style}]  [dim]({i})[/dim]")
+
+
+def print_mission(mission) -> None:
+    """Render a mission/OPPLAN: goal, objectives, constraints, timeline."""
+    console.print(Panel.fit(Text(f"Mission [{mission.status}]", style=f"bold {INK}"),
+                            border_style=CLAY_DIM))
+    console.print(f"  goal: [bold]{mission.goal}[/bold]")
+    for i, objective in enumerate(mission.objectives):
+        mark = f"[{SAGE}]✓[/{SAGE}]" if i in mission.completed else f"[{CLAY}]○[/{CLAY}]"
+        console.print(f"  {mark} {objective}")
+    if mission.constraints:
+        console.print(f"  constraints: {', '.join(mission.constraints)}")
+    if mission.error:
+        console.print(f"  [{RUST}]error: {mission.error}[/]")
+    for entry in mission.timeline[-12:]:
+        kind_color = {"done": SAGE, "error": RUST, "warn": CLAY, "abort": RUST}.get(entry["kind"], FAINT)
+        console.print(f"  [{FAINT}]{entry['ts']}[/] [{kind_color}]{entry['kind']}[/] {entry['text']}")
 
 
 def eprint(text: str) -> None:

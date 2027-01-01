@@ -35,6 +35,14 @@ REPORT_FILE_NAME = "REPORT.md"
 MAX_HISTORY_MESSAGES = 80
 COMPACT_AFTER_MESSAGES = 60
 COMPACT_KEEP_RECENT = 12
+AUTO_COMPACT_TOKENS = 90_000   # ~360k chars of history triggers auto-compaction
+RETRY_ATTEMPTS = 3             # API call retries with backoff
+
+GHOSTSHELL_DIR_NAME = ".ghostshell"
+COMMANDS_DIR_NAME = ".ghostshell/commands"
+AGENTS_DIR_NAME = ".ghostshell/agents"
+SKILLS_DIR_NAME = ".ghostshell/skills"
+FINDINGS_FILE_NAME = ".ghostshell/findings.json"
 
 
 @dataclass
@@ -72,6 +80,12 @@ class Settings:
         home_dir = Path.home() / ".ghostshell" / "plugins"
         ws_dir = self.workspace / PLUGINS_DIR_NAME
         return [home_dir, ws_dir]
+
+    def custom_commands_dirs(self) -> list[Path]:
+        return [
+            Path.home() / ".ghostshell" / "commands",
+            self.workspace / COMMANDS_DIR_NAME,
+        ]
 
     def memory_path(self) -> Path:
         return self.workspace / MEMORY_FILE_NAME

@@ -1,8 +1,9 @@
 """Tests for config, scope, models, tiers, session, tools."""
 
+
 import pytest
 
-from ghostshell.config import Settings, HARD_BLOCKED_PATTERNS
+from ghostshell.config import HARD_BLOCKED_PATTERNS, Settings
 from ghostshell.scope import Scope, check_scope, extract_targets, load_scope
 
 

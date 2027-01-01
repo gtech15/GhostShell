@@ -3,6 +3,74 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.6.0]
+
+The "everything" release: full Claude Code-style extensibility, autonomous
+mission mode, and a Mac-style web desktop. Still pure Python.
+
+### Added — Claude Code-style extensibility
+- **Permissions** (`permissions.py`): modes `default` / `acceptEdits` /
+  `plan` / `yolo` plus per-tool allow/deny/ask rules from user + project
+  settings files. `/permissions` shows and sets everything; the web UI
+  gets a live Approve/Deny dialog instead of silently declining.
+- **Hooks** (`hooks.py`): `session_start`, `pre_tool`, `post_tool`,
+  `session_end` command hooks with matchers. A pre_tool hook exiting with
+  code 2 blocks the tool call and its output goes back to the model
+  (Claude Code's PreToolUse semantics).
+- **Skills** (`skills.py`): SKILL.md folders with frontmatter; only
+  name + description enter the system prompt, the body loads on demand
+  through the new `read_skill` tool (progressive disclosure).
+- **Sub-agents** (`subagents.py`): the `task` tool spawns specialists with
+  their own context and tool subset. Built-ins: `general-purpose`,
+  `code-reviewer`, `security-reviewer`; custom ones from
+  `.ghostshell/agents/*.md`. Live sub-agent status streams to the web UI.
+- **MCP client** (`mcp.py`): Model Context Protocol servers over stdio
+  JSON-RPC, configured in `.ghostshell/mcp.json`; their tools register as
+  `mcp__<server>__<tool>`. Broken servers never crash the agent.
+- **Custom slash commands**: `.ghostshell/commands/*.md` with optional
+  frontmatter and `$ARGUMENTS` substitution.
+- **Checkpoints / rewind** (`checkpoint.py`): every write/edit/move/delete
+  snapshots the file first (tombstones for new files too). `/rewind`
+  restores the latest, `/checkpoints` lists them.
+- **Background tasks** (`tasks.py`): `run_shell` gains `background=true`
+  plus `task_status` / `task_output` / `task_stop` polling tools.
+- New agent tools: `edit_file` (exact-string replace, Claude Code-style),
+  `glob_files`, `repo_map`, `web_fetch`, `web_search`, `read_image`
+  (vision models), `record_finding`, `read_skill`, `task`.
+- New commands: `/init` (bootstrap GHOSTSHELL.md from a repo scan),
+  `/permissions`, `/hooks`, `/skills`, `/agents`, `/mcp`, `/rewind`,
+  `/checkpoints`, `/findings`, `/report`, `/export`, `/status`, `/doctor`,
+  `/security-review`, `/usage`.
+- **API retries** with backoff, **token-threshold auto-compaction**, and a
+  thread-safe event queue powering live web updates.
+
+### Added — autonomous mission mode (Devin / Decepticon-inspired)
+- **Mission / OPPLAN** (`mission.py`): `/mission <goal>` drafts objectives
+  + constraints as JSON; `/mission approve` runs autonomously — the agent
+  executes objective by objective, verifies, retries failures once, and
+  streams a live timeline. `/autonomous <goal>` is the one-shot version.
+  Abort with Ctrl+C, `/mission abort`, or the web Abort button.
+- **Findings + evidence** (`findings.py`): the agent records severity-tagged
+  findings with evidence via `record_finding`; `/findings` lists them,
+  `/report` exports a sorted markdown report. `/security-review` runs the
+  defensive security-reviewer sub-agent over your own code and records
+  what it finds.
+
+### Added — Mac-style web desktop
+- The web UI is now a macOS-style desktop: menu bar with working menus,
+  magnifying dock, draggable/resizable windows with traffic lights,
+  Spotlight (Cmd+K) over commands + files + windows, toasts, boot splash.
+- Eleven windows: Chat (streaming, tool blocks, autocomplete, queued
+  messages, working STOP), Terminal (live tool feed), Files (tree +
+  preview + upload), Repo Map, Todos, Mission (OPPLAN + timeline),
+  Findings, Memory editor, Sessions, Usage/cost, System Settings.
+- Browser-side permission dialogs, mission control, and live events over
+  the existing WebSocket; still a single vanilla-JS HTML file, no npm.
+
+### Fixed
+- `requirements-web.txt` / `pyproject.toml`: declare `python-multipart`
+  (FastAPI file upload silently needs it).
+
 ## [0.5.0]
 
 ### Added
@@ -80,8 +148,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   not something auto-detected -- `/models` and the web model picker group
   by it.
 - CLI: `/model` with no argument now opens an interactive picker
-  (questionary) over the live catalog instead of requiring you to type
-  an exact model id.
+  (questionary) over the live catalog instead of requiring you to type an
+  exact model id.
 - Web UI: full redesign -- glass/blur panels, message and modal animations,
   a left sidebar with Chats (saved sessions, click to load)/Files/Plugins
   tabs, a square (not pill) input box, a dedicated model-picker modal with

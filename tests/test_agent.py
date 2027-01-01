@@ -1,5 +1,6 @@
 """Tests for the agent loop (mocked client), system prompt, commands, plugins."""
 
+
 from ghostshell.agent import Agent, estimate_tokens
 from ghostshell.config import Settings
 from ghostshell.system_prompt import build_system_prompt

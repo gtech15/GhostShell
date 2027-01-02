@@ -6,14 +6,15 @@
 
 **GhostShell** is an AI agent for authorized security testing and software
 development, powered by NVIDIA NIM models. It runs in your terminal and in a
-**Mac-style web desktop**, works directly on your codebase with sandboxed
+**Mac-style web UI**, works directly on your codebase with sandboxed
 tools, and keeps a persistent project memory (`GHOSTSHELL.md`).
 
 v0.6.0 is the "everything" release: the full Claude Code-style extensibility
 stack (permissions, hooks, skills, sub-agents, MCP, plugins, custom
-commands), undo via file checkpoints, autonomous **mission mode** inspired by
-Devin and Decepticon's OPPLAN pattern, and a redesigned web UI that works
-like a macOS desktop.
+commands), undo via file checkpoints, and autonomous **mission mode** inspired
+by Devin and Decepticon's OPPLAN pattern. v0.6.1 reshapes the web UI into a
+frosted-glass Mac-style console: one fixed window, floating tool panels,
+Spotlight, and light/dark Apple-gray themes.
 
 ---
 
@@ -87,28 +88,33 @@ Pure Python. The only extras you need for the web UI are FastAPI/uvicorn
 
 ---
 
-## The Mac-style web desktop
+## The Mac-style web UI
 
-`ghostshell-web` serves a single-file vanilla-JS UI that behaves like macOS:
+`ghostshell-web` serves a single-file vanilla-JS UI with a macOS
+frosted-glass look — one fixed window plus floating tool panels:
 
-- **Menu bar** (File / Edit / View / Window / Help), permission-mode chip,
-  model chip, live token counter, clock, Spotlight button.
-- **Dock** with magnifying hover: Chat, Terminal, Files, Map, Todos,
-  Mission, Findings, Memory, Sessions, Usage, Settings.
-- **Real windows**: drag, resize, traffic lights (close / minimize to dock /
-  zoom), focus stacking, open/close animations.
+- **Main window**: traffic lights (clear chat / collapse / zoom), model +
+  permission-mode chips, live token counter, and a Light/Dark segmented
+  theme control (persisted per browser).
+- **Sidebar**: one-click new-session button, Chat, and launchers for the
+  tool panels with open-state indicators and a live connection dot.
+- **Floating panels** — Terminal, Files, Repo Map, Todos, Mission,
+  Findings, Memory, Sessions, Usage, Settings — draggable, collapsible
+  and zoomable, each with its own traffic lights, cascading diagonally
+  like real macOS windows; on small screens they become full-screen
+  sheets.
 - **Chat** with streaming, collapsible tool blocks, thinking display,
-  slash-command autocomplete, queued messages while the agent works, and a
-  STOP button that actually interrupts.
-- **Terminal** window: live feed of every tool call and result.
-- **Files**: tree + preview + upload. **Map**: repo map. **Todos**: plan
-  checklist + progress. **Mission**: OPPLAN viewer with objective progress
-  and timeline. **Findings**: severity-tagged evidence list. **Memory**:
-  GHOSTSHELL.md editor. **Usage**: tokens + cost. **Settings**: modes,
-  model, skills/agents/MCP/plugins/hooks overview.
-- **Spotlight** (Cmd+K / Ctrl+K): search commands, files and windows.
-- macOS-style toasts and an Apple-style boot splash. No build step, no npm —
-  it's one HTML file.
+  slash-command autocomplete, queued messages while the agent works, and
+  a STOP button that actually interrupts.
+- **Terminal** panel: live feed of every tool call and result, buffered
+  while closed. **Files**: tree + preview + upload. **Mission**: OPPLAN
+  viewer with objective progress and timeline. **Findings**:
+  severity-tagged evidence list. **Settings**: iOS-style pill switches,
+  a segmented permission-mode picker, and a skills/agents/MCP/plugins/
+  hooks overview.
+- **Spotlight** (Cmd+K / Ctrl+K): search panels, commands and files.
+- Frosted-glass toasts, permission dialogs, and light/dark Apple-gray
+  themes. No build step, no npm — it's one HTML file.
 
 ---
 

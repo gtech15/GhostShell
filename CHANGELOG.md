@@ -3,6 +3,32 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.6.1]
+
+Web UI redesign: the same macOS flavor, minus the desktop cosplay.
+
+### Changed
+- The web UI is now a single frosted-glass window instead of a simulated
+  macOS desktop. The menu bar, dock, boot splash and desktop metaphor
+  were replaced by one fixed window — traffic lights (clear chat /
+  collapse / zoom), model + permission-mode chips, live token counter,
+  and a Light/Dark segmented theme control — floating over a soft
+  wallpaper gradient.
+- Tools open as floating translucent panels launched from the sidebar:
+  Terminal, Files, Repo Map, Todos, Mission, Findings, Memory, Sessions,
+  Usage, Settings. Each panel is draggable, collapsible and zoomable
+  with its own traffic lights, and new panels cascade diagonally like
+  real macOS windows. On small screens they become full-screen sheets.
+- Apple-gray frosted-glass theme (Big Sur/Sonoma-style heavy blur) with
+  a blue accent, in light and dark variants; the choice persists in the
+  browser via localStorage.
+- Mac-style controls throughout: segmented permission-mode picker in
+  Settings, iOS-style pill switches, iMessage-blue user bubbles,
+  Spotlight (Cmd+K) over panels, commands and files.
+- New chat empty-state greeting; the Terminal tool feed now buffers
+  while the panel is closed and replays when it opens; sidebar shows a
+  live connection dot and a one-click new-session button.
+
 ## [0.6.0]
 
 The "everything" release: full Claude Code-style extensibility, autonomous

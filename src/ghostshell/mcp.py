@@ -84,7 +84,7 @@ class MCPConnection:
             self._request("initialize", {
                 "protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {},
-                "clientInfo": {"name": "ghostshell", "version": "0.6.0"},
+                "clientInfo": {"name": "ghostshell", "version": "0.6.1"},
             }, timeout=START_TIMEOUT)
             self._notify("notifications/initialized")
             tools_resp = self._request("tools/list", {}, timeout=START_TIMEOUT)

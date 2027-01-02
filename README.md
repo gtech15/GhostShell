@@ -1,233 +1,232 @@
 # GhostShell
 
-[![CI](https://github.com/gtech15/GhostShell/actions/workflows/ci.yml/badge.svg)](https://github.com/gtech15/GhostShell/actions)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+```
+[ >_ ]
+```
 
-An AI agent for **authorized** penetration testing and software
-development work, powered by [NVIDIA NIM](https://build.nvidia.com) models.
-Comes as both a terminal app and a local web UI, sharing the same agent core.
+**GhostShell** is an AI agent for authorized security testing and software
+development, powered by NVIDIA NIM models. It runs in your terminal and in a
+**Mac-style web desktop**, works directly on your codebase with sandboxed
+tools, and keeps a persistent project memory (`GHOSTSHELL.md`).
 
-GhostShell can:
-- Chat, with responses streaming in live
-- Read, write, move, and delete files in a sandboxed workspace
-- Run shell commands (always asks for confirmation first, unless `--auto-approve`)
-- Use git (`status`/`diff`/`commit`), run your test suite, grep the codebase,
-  make HTTP requests, and write findings into a running `REPORT.md`
-- Switch between models from the live NVIDIA catalog -- an interactive
-  picker in both the CLI and web UI, grouped by free/paid tags you set
-  (NVIDIA doesn't publish that split, so GhostShell doesn't guess it)
-- Save and resume conversations -- a Chats sidebar in the web UI, `/save` /
-  `/load` / `/sessions` in the CLI
-- Load local plugins -- drop a `.py` file in a folder and its tools show
-  up in the agent (`/plugins`, see `examples/plugins/`)
-- **Plan multi-step work** -- `/plan <goal>` drafts a numbered task plan
-  the agent then works through (`/todos`, `/done <n>`)
-- **Project memory** -- a `GHOSTSHELL.md` file in the workspace root is
-  loaded into the agent's context every session (the CLAUDE.md pattern)
-- **Track cost** -- `/cost` shows tokens and a rough USD estimate
-- **Compact context** -- long conversations are summarized automatically
-  (`/compact` to force it) so sessions can run for hours
-- **Review code** -- `/review` has the model review your uncommitted changes
-- **Extended thinking** -- `/think` toggles step-by-step reasoning
-- Warn (not block) when a command targets something outside an optional
-  `scope.yaml` allow-list
+v0.6.0 is the "everything" release: the full Claude Code-style extensibility
+stack (permissions, hooks, skills, sub-agents, MCP, plugins, custom
+commands), undo via file checkpoints, autonomous **mission mode** inspired by
+Devin and Decepticon's OPPLAN pattern, and a redesigned web UI that works
+like a macOS desktop.
 
-The v0.5.0 UI is redesigned with a warm, Claude-inspired palette (cream
-canvas, terracotta accent) in **both** the terminal and the browser.
+---
 
-## Quick start
+## Install
 
 ```bash
-git clone https://github.com/gtech15/GhostShell.git
-cd GhostShell
-python -m venv venv
-source venv/bin/activate
-pip install -e ".[dev,web]"
+pip install -e ".[dev,web]"       # from a clone
+# or, once published:
+pip install "ghostshell[web]"
 
-ghostshell          # terminal UI -- first run asks your name + NVIDIA API key
-# or
-ghostshell-web      # browser UI at http://127.0.0.1:8000
+export NVIDIA_API_KEY="nvapi-..."   # free key: https://build.nvidia.com
+
+ghostshell                          # terminal app
+ghostshell-web                      # Mac-style web UI at http://127.0.0.1:8000
 ```
 
-Get a free NVIDIA API key at <https://build.nvidia.com>. The first time you
-run `ghostshell`, it'll ask for your name, your key, and a default model,
-then save that to `~/.ghostshell/config.json` so you're not asked again
-(`ghostshell --setup` re-runs it any time). The web UI picks up the same
-saved key automatically.
+Pure Python. The only extras you need for the web UI are FastAPI/uvicorn
+(`[web]`); MCP servers, skills, hooks and plugins are all optional config.
 
-## Project layout
+---
 
-```
-GhostShell/
-├── src/ghostshell/
-│   ├── cli.py                 # terminal app: loop, args, first-run wizard call
-│   ├── commands.py            # slash-command handlers (/plan, /memory, /cost, ...)
-│   ├── agent.py               # streaming tool-calling loop + todos + compaction + usage
-│   ├── tools.py               # sandboxed file/shell/git/http/report tools + plugin registration
-│   ├── config.py              # Settings dataclass
-│   ├── models.py              # live model discovery (/v1/models), no hardcoded catalog
-│   ├── model_tiers.py         # your own free/paid tags for models (NVIDIA doesn't expose this)
-│   ├── plugins.py             # local plugin loader
-│   ├── system_prompt.py       # assembles the base prompt + memory + plan + flags
-│   ├── ui.py                  # CLI banner / tables / streaming output (Claude-style palette)
-│   ├── profile.py             # global ~/.ghostshell/config.json + setup wizard
-│   ├── scope.py               # optional scope.yaml enforcement
-│   ├── session.py             # save/load conversations to JSON
-│   ├── system_prompt.txt      # the agent's base system prompt (packaged inside, plain-text editable)
-│   ├── assets/logo.txt        # the GhostShell mark shown in the CLI banner
-│   └── web/
-│       ├── server.py          # FastAPI + websocket backend
-│       └── static/index.html  # chat UI: sidebar, model picker, slash menu,
-│                              # command palette, attachments, plan panel (vanilla JS)
-├── examples/plugins/example_plugin.py  # template -- copy into a plugins/ folder to try it
-├── tests/                      # pytest suite
-├── .github/workflows/ci.yml    # lint + test on push/PR
-├── scope.yaml.example          # copy to scope.yaml in a workspace to enable scope warnings
-├── Dockerfile                  # runs the web UI in a container
-├── pyproject.toml              # packaging + `ghostshell` / `ghostshell-web` console scripts
-└── requirements*.txt
-```
+## What it can do
 
-## Why this exists
+### Talk to your code
+- 25 built-in tools: read/write/edit files (exact-string `edit_file`, like
+  Claude Code), glob + regex search, repo map (tree + def/class signatures
+  for instant orientation), run shell commands (foreground or background
+  tasks), git status/diff/commit, run tests, HTTP requests, web fetch + web
+  search, image reading for vision models, and more.
+- Every file change is **checkpointed** automatically — `/rewind` undoes the
+  last change.
+- The workspace is a hard sandbox: path traversal is blocked, catastrophic
+  shell patterns are refused outright, and every action lands in an audit
+  log (`.ghostshell.log`).
 
-This started as a jailbroken "unrestricted" chatbot wrapper. It's been
-rebuilt from scratch as an honest, legit agent: no forced "ignore your
-ethics" prompt injection, a real tool-calling loop, a sandboxed workspace,
-and confirmation prompts before anything destructive happens. Use it for
-work you're authorized to do.
+### Plan, then execute — or let it run autonomously
+- `/plan <goal>` drafts a numbered task plan you approve step by step.
+- `/mission <goal>` (the OPPLAN pattern) drafts a structured mission —
+  objectives + constraints — for an autonomous run. `/mission approve`
+  starts it: the agent works objective by objective, verifies its work,
+  retries failures once, checkpoints as it goes, and streams a live
+  timeline. `/autonomous <goal>` drafts + runs in one shot. Abort any time
+  with Ctrl+C or the Abort button.
+- Specialist **sub-agents** (`task` tool) run big searches and reviews in
+  their own context window: built-in `general-purpose`, `code-reviewer`,
+  `security-reviewer` — or define your own in `.ghostshell/agents/*.md`.
 
-## Usage
+### Remember and extend
+- `GHOSTSHELL.md` is persistent project memory, read every session.
+  `/init` scans an unfamiliar project and writes the first draft.
+- **Skills** (`.ghostshell/skills/<name>/SKILL.md`): only the name +
+  description go into the prompt; the body loads on demand via `read_skill`.
+- **Custom slash commands** (`.ghostshell/commands/*.md`): project macros
+  with `$ARGUMENTS` substitution.
+- **Hooks** (`.ghostshell/settings.json`): shell commands fired on
+  `session_start`, `pre_tool`, `post_tool`, `session_end`. Exit code 2 on a
+  pre_tool hook blocks the tool call.
+- **Plugins** (`.ghostshell/plugins/*.py` or bundles with `skills/`):
+  drop-in extra tools.
+- **MCP** (`.ghostshell/mcp.json`): connect any Model Context Protocol
+  stdio server; its tools appear as `mcp__<server>__<tool>`.
 
-### Terminal
+### Safety model
+- **Permission modes**: `default` (ask before anything mutating),
+  `acceptEdits`, `plan` (read-only), `yolo`. Switch with `/permissions` or
+  the web Settings window.
+- **Per-tool rules**: `{"permissions": {"run_shell": "deny"}}` in settings.
+- In the web UI, permission requests pop up as a dialog — Approve or Deny
+  in the browser while the agent waits.
+- `scope.yaml` still flags out-of-scope network targets before approval.
 
-```bash
-ghostshell
-ghostshell --workspace ~/projects/x
-ghostshell --model meta/llama-3.3-70b-instruct
-ghostshell --list-models
-ghostshell --auto-approve      # skip confirmation prompts (careful!)
-ghostshell --setup             # re-run the name/API-key/model wizard
-```
+---
+
+## The Mac-style web desktop
+
+`ghostshell-web` serves a single-file vanilla-JS UI that behaves like macOS:
+
+- **Menu bar** (File / Edit / View / Window / Help), permission-mode chip,
+  model chip, live token counter, clock, Spotlight button.
+- **Dock** with magnifying hover: Chat, Terminal, Files, Map, Todos,
+  Mission, Findings, Memory, Sessions, Usage, Settings.
+- **Real windows**: drag, resize, traffic lights (close / minimize to dock /
+  zoom), focus stacking, open/close animations.
+- **Chat** with streaming, collapsible tool blocks, thinking display,
+  slash-command autocomplete, queued messages while the agent works, and a
+  STOP button that actually interrupts.
+- **Terminal** window: live feed of every tool call and result.
+- **Files**: tree + preview + upload. **Map**: repo map. **Todos**: plan
+  checklist + progress. **Mission**: OPPLAN viewer with objective progress
+  and timeline. **Findings**: severity-tagged evidence list. **Memory**:
+  GHOSTSHELL.md editor. **Usage**: tokens + cost. **Settings**: modes,
+  model, skills/agents/MCP/plugins/hooks overview.
+- **Spotlight** (Cmd+K / Ctrl+K): search commands, files and windows.
+- macOS-style toasts and an Apple-style boot splash. No build step, no npm —
+  it's one HTML file.
+
+---
+
+## Commands
 
 | Command | What it does |
-|---|---|
-| `/plan <goal>` | draft a numbered task plan the agent works through |
-| `/todos` | show the current task plan |
-| `/done <n>` | mark plan item n as complete |
-| `/memory` | show GHOSTSHELL.md (project memory); `/memory edit` opens $EDITOR |
-| `/compact` | manually compact the conversation context |
-| `/cost` | token + estimated cost accounting for this session |
-| `/review` | review uncommitted changes (git diff) with the model |
-| `/think` | toggle extended thinking (step-by-step reasoning) |
-| `/models` | list the live catalog, grouped by your free/paid tags |
-| `/model` | pick a model interactively from the live catalog |
-| `/model <id>` | switch directly to a model id |
-| `/tier <id> free\|paid` | tag a model as free or paid (your own note -- see below) |
-| `/auto on\|off` | toggle auto-approve for writes & shell commands |
-| `/workspace <path>` | change the sandboxed working directory |
-| `/clear` | clear conversation history |
-| `/save [name]` | save the current conversation |
-| `/load [name]` | load a saved conversation |
-| `/sessions` | list saved conversations |
-| `/plugins` | list loaded plugins |
-| `/whoami` | show your saved display name |
-| `/scope` | show the authorized-target scope, if any |
-| `/help` | show commands |
-| `/exit` | quit |
+| --- | --- |
+| `/plan <goal>` | draft a numbered task plan |
+| `/todos`, `/done <n>` | show plan / mark item done |
+| `/init` | scan the workspace and bootstrap GHOSTSHELL.md |
+| `/memory`, `/memory edit` | show / edit project memory |
+| `/mission <goal>` | draft a mission (objectives + constraints) |
+| `/mission show/approve/abort` | inspect / start / stop the mission |
+| `/autonomous <goal>` | draft + approve + run in one shot |
+| `/permissions [mode/tool]` | permission modes and per-tool rules |
+| `/hooks` | list lifecycle hooks |
+| `/skills [name]` | list skills / show one |
+| `/agents` | list specialist sub-agents |
+| `/mcp` | MCP servers + tools |
+| `/plugins` | loaded plugins |
+| `/rewind`, `/checkpoints` | undo last file change / list snapshots |
+| `/findings`, `/report` | recorded findings / markdown report |
+| `/review` | review uncommitted git diff |
+| `/security-review` | defensive security review via sub-agent |
+| `/compact` | compact the conversation context |
+| `/cost`, `/usage` | token + cost accounting |
+| `/status`, `/doctor` | session status / health check |
+| `/models`, `/model <id>`, `/tier <id> free/paid` | model catalog + tags |
+| `/think` | toggle extended thinking |
+| `/export`, `/save`, `/load`, `/sessions` | conversation export + save/load |
+| `/auto on/off`, `/workspace`, `/scope`, `/whoami`, `/clear`, `/help`, `/exit` | session management |
 
-### Web UI
+Custom commands from `.ghostshell/commands/` appear automatically.
 
-```bash
-ghostshell-web --workspace ~/projects/x --port 8000
+---
+
+## Configuration files
+
+| Path | Purpose |
+| --- | --- |
+| `~/.ghostshell/config.json` | profile: API key, display name, default model |
+| `~/.ghostshell/settings.json` | user-level hooks + permission rules |
+| `<workspace>/.ghostshell/settings.json` | project hooks/permissions (wins) |
+| `<workspace>/.ghostshell/mcp.json` | MCP servers: `{"servers": {name: {command, args}}}` |
+| `<workspace>/.ghostshell/agents/*.md` | custom sub-agents |
+| `<workspace>/.ghostshell/skills/<name>/SKILL.md` | skills |
+| `<workspace>/.ghostshell/commands/*.md` | custom slash commands |
+| `<workspace>/.ghostshell/plugins/*.py` | plugin tools |
+| `<workspace>/GHOSTSHELL.md` | project memory |
+| `<workspace>/scope.yaml` | authorized network targets (advisory) |
+| `~/.ghostshell/checkpoints/` | file snapshots powering `/rewind` |
+
+### Hook example
+
+```json
+{"hooks": {
+  "pre_tool": [
+    {"matcher": "write_file|run_shell", "type": "command",
+     "command": "python ci/guard.py"}
+  ]
+}}
 ```
 
-Open `http://127.0.0.1:8000`. Highlights:
+`guard.py` reads `{"event": "pre_tool", "tool": ..., "args": ...}` on stdin;
+exit `2` blocks the tool call and its stderr goes back to the model.
 
-- **Chats / Files / Memory** sidebar tabs -- saved sessions, the workspace
-  tree, and a built-in editor for `GHOSTSHELL.md`
-- **Model picker** in the header -- search the live catalog, tag models
-  Free/Paid with the small F/P buttons
-- **Command palette** -- `Ctrl+K` for every slash command
-- **Slash menu** -- type `/` in the composer for autocomplete
-- **Task plan panel** -- when the agent has a plan (`/plan`), it shows above
-  the composer with live check-offs
-- **Attachments** -- drag files onto the page or use the paperclip; they're
-  uploaded into the sandboxed workspace and referenced in your message
-- **Esc interrupts** -- stop a streaming answer mid-flight
-- **Tool chips** -- every tool call is a collapsible chip (`● Read src/x.py`)
-  with its full output tucked inside
-- **Light/dark theme** toggle, token counter, auto-approve and thinking
-  toggles in the header
+### Custom agent example
 
-The web server only confirms actions automatically when auto-approve is on
--- it has no terminal to show a y/N prompt to, so an unconfirmed write/shell
-call with auto-approve off is simply declined. Toggle auto-approve in the
-header when you want it to actually act.
-
-### Docker (web UI only)
-
-```bash
-docker build -t ghostshell .
-docker run -p 8000:8000 -e NVIDIA_API_KEY=nvapi-xxx -v $(pwd):/workspace ghostshell
+```markdown
+---
+description: Use for anything involving the database schema
+tools: read_file, grep_codebase, repo_map
+---
+You are the database specialist. Find the relevant migrations first...
 ```
 
-## Project memory (`GHOSTSHELL.md`)
+---
 
-Drop a `GHOSTSHELL.md` in your workspace root and the agent reads it every
-session -- conventions, architecture notes, "always use X" preferences.
-This is the same pattern as CLAUDE.md for Claude Code. Edit it with
-`/memory edit` in the CLI or the Memory tab in the web UI.
+## Claude Code feature parity
 
-## Scope file (optional)
+| Claude Code feature | GhostShell equivalent |
+| --- | --- |
+| CLAUDE.md memory | `GHOSTSHELL.md` + `/memory` + `/init` |
+| Plan mode | `/plan` + `plan` permission mode |
+| Extended thinking | `/think` |
+| Task tool + subagents | `task` tool + `.ghostshell/agents/` |
+| Skills (SKILL.md, progressive disclosure) | `skills.py` + `read_skill` |
+| Hooks (PreToolUse/PostToolUse/SessionStart) | `hooks.py` (exit code 2 blocks) |
+| Permissions (modes + rules) | `permissions.py` + `/permissions` |
+| MCP support | `mcp.py` (stdio JSON-RPC) |
+| Plugins | `.ghostshell/plugins/` (+ skills bundles) |
+| Custom slash commands | `.ghostshell/commands/*.md` |
+| Checkpointing / rewind | `checkpoint.py` + `/rewind` |
+| Background bash | `run_shell background=true` + `task_*` tools |
+| /init, /cost, /compact, /review, /status, /doctor, /export | all present |
+| Web search / fetch | `web_search` / `web_fetch` tools |
+| Image input (vision models) | `read_image` tool |
+| Auto context compaction | message-count + token-threshold compaction |
+| Model switching + tiers | `/model`, `/tier`, live NIM catalog |
 
-Copy `scope.yaml.example` to `scope.yaml` in a workspace to get warnings
-when a shell command or HTTP request mentions a target outside your
-authorized list:
+## Autonomous-agent patterns
 
-```yaml
-authorized_targets:
-  - 127.0.0.1
-  - 192.168.1.0/24
-  - example-authorized-target.com
-```
+| Pattern | GhostShell equivalent |
+| --- | --- |
+| Devin: plan → execute → verify loop | `run_mission` with retries + verification prompts |
+| Decepticon: OPPLAN with guided draft + approval | `Mission` object + `/mission approve` |
+| Decepticon: specialist sub-agents you watch live | sub-agent events streamed to the web UI |
+| Decepticon: findings + evidence + report | `findings.py` + `/findings` + `/report` |
+| Decepticon: runtime scope enforcement | sandbox + `scope.yaml` + permission gate |
 
-This is advisory, not a hard block -- there's no reliable way to parse
-every possible shell command for its real target. It makes risky commands
-visible before you approve them; it doesn't replace reading what you're
-about to run.
-
-## Safety design
-
-- **Sandboxed file ops** -- can't read/write/delete outside the configured workspace (path traversal blocked).
-- **Confirm before impact** -- writes, deletes, moves, shell commands, HTTP requests, and git commits all prompt before running, unless `--auto-approve` / `/auto on`.
-- **Hard-blocked commands** -- a short list of catastrophic shell patterns (`rm -rf /`, fork bombs, `mkfs`, etc.) is refused outright.
-- **Scope warnings** -- optional `scope.yaml`, see above.
-- **Audit log** -- every write/delete/move/shell/git/http/report action is appended to `.ghostshell.log`.
-- **Editable system prompt** -- `src/ghostshell/system_prompt.txt` is a plain text file, not Python -- edit it directly, no code change needed. States plainly the agent is for *authorized* work and refuses unauthorized attacks. Guidance, not a technical control.
+---
 
 ## Development
 
 ```bash
 pip install -e ".[dev,web]"
+pytest -q          # 64 tests
 ruff check src tests
-pytest -q
 ```
 
-CI (`.github/workflows/ci.yml`) runs both on every push/PR against Python 3.10–3.12.
-
-## Extending it
-
-- `src/ghostshell/models.py` -- model discovery is live (`/v1/models`), not hardcoded; tweak `FALLBACK_MODELS` only if you want a different offline fallback
-- `src/ghostshell/tools.py` -- add a **built-in** tool here: write the function, add a schema entry to `TOOL_SCHEMAS`, add a dispatch entry in `make_dispatcher`, add a test. For a tool you don't want to ship as part of core GhostShell, write a plugin instead (see below)
-- `examples/plugins/example_plugin.py` -- template for a **plugin**: same `TOOL_SCHEMAS`/`DISPATCH` shape, but loaded at runtime from `~/.ghostshell/plugins/` or `<workspace>/.ghostshell/plugins/` with no code changes to GhostShell itself
-- `src/ghostshell/commands.py` -- add new `/slash` commands (CLI); the web UI's equivalent slash-command list lives in `SLASH_COMMANDS` in `index.html`
-- `src/ghostshell/web/static/index.html` -- the whole web UI is one file, vanilla JS, no build step
-
-See `CONTRIBUTING.md` for the full workflow.
-
-Ideas for next features: MCP-style tool servers, multi-agent sub-tasks, a
-PyPI release, voice input (dropped earlier at the user's request).
-
-## License
-
-MIT -- see `LICENSE`.
+MIT License. See [CONTRIBUTING.md](CONTRIBUTING.md).

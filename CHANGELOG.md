@@ -174,8 +174,8 @@ mission mode, and a Mac-style web desktop. Still pure Python.
   not something auto-detected -- `/models` and the web model picker group
   by it.
 - CLI: `/model` with no argument now opens an interactive picker
-  (questionary) over the live catalog instead of requiring you to type an
-  exact model id.
+  (questionary) over the live catalog instead of requiring you to type
+  an exact model id.
 - Web UI: full redesign -- glass/blur panels, message and modal animations,
   a left sidebar with Chats (saved sessions, click to load)/Files/Plugins
   tabs, a square (not pill) input box, a dedicated model-picker modal with

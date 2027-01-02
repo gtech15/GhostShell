@@ -7,8 +7,9 @@ import sys
 
 from . import ui
 from .agent import Agent, TurnCallbacks
-from .commands import COMMANDS, handle_command, is_command
+from .commands import all_commands, handle_command, is_command
 from .config import Settings
+from .hooks import run_event
 from .models import fetch_live_models
 from .plugins import load_plugins
 from .profile import load_profile, resolve_api_key, run_setup_wizard
@@ -108,13 +109,15 @@ def main(argv: list[str] | None = None) -> int:
         from prompt_toolkit import PromptSession
         from prompt_toolkit.completion import WordCompleter
 
-        session = PromptSession(completer=WordCompleter(COMMANDS, sentence=True))
+        session = PromptSession(completer=WordCompleter(all_commands(settings), sentence=True))
 
         def ask(label):
             return session.prompt(label)
     except ImportError:
         def ask(label):
             return input(label)
+
+    run_event(settings, "session_start", {"workspace": str(settings.workspace_root())})
 
     interrupt_count = 0
     while True:
@@ -124,11 +127,13 @@ def main(argv: list[str] | None = None) -> int:
         except KeyboardInterrupt:
             interrupt_count += 1
             if interrupt_count >= 2:
+                run_event(settings, "session_end", {"workspace": str(settings.workspace_root())})
                 ui.status_line("bye")
                 return 0
             ui.warn_line("press Ctrl+C again to exit")
             continue
         except EOFError:
+            run_event(settings, "session_end", {"workspace": str(settings.workspace_root())})
             ui.status_line("bye")
             return 0
 
